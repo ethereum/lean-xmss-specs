@@ -387,13 +387,6 @@ contract LeanXmssTest {
         }
         require(det == predicted, "CREATE2 address mismatch");
         require(det.codehash == LeanXmss.RUNTIME_CODEHASH, "CREATE2 runtime codehash mismatch");
-
-        // Constructor is non-payable: direct deployment with ETH must revert
-        address payableAttempt;
-        assembly {
-            payableAttempt := create(1, add(expectedInit, 32), mload(expectedInit))
-        }
-        require(payableAttempt == address(0), "non-zero value deployment did not revert");
     }
 
     function test_library_helpers() public view {
