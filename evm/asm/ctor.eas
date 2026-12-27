@@ -1,4 +1,4 @@
-;;; Minimal non-payable Shanghai+ constructor for the leanXMSS verifier.
+;;; constructor for the leanXMSS verifier
 
 #pragma target "shanghai"
 
