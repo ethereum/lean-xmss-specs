@@ -22,7 +22,7 @@ jobs:
   comparator:
     name: lake comparator
     # Avoid queueing scheduled runs on forks that do not have the org's self-hosted runners.
-    if: github.event_name != 'schedule' || github.repository == 'ethereum/lean-xmss'
+    if: github.event_name != 'schedule' || github.repository == 'ethereum/lean-xmss-specs'
     # Scheduled and manual runs only execute trusted repository code, never fork PRs.
     runs-on: ["self-hosted-ghr", "size-gigachungus-x64"]
     timeout-minutes: 360
