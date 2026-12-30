@@ -729,6 +729,148 @@ constructor:
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.CostsAtMost
 
+/-! ## The quantum random permutation model (`Model/Quantum/RandomPermutationModel.lean`) -/
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.Slot : Type :=
+Bool × leanXMSS.Model.KeccakState × leanXMSS.Model.KeccakState
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.Slot
+
+/--
+info: def leanXMSS.Model.Quantum.permutationOracle : (width : ℕ) →
+  Equiv.Perm leanXMSS.Model.KeccakState → Equiv.Perm (Fin width → leanXMSS.Model.Quantum.Slot) :=
+fun width σ =>
+  let query := fun x =>
+    match x with
+    | (useInverse, x, y) =>
+      have answer := if useInverse = true then (Equiv.symm σ) x else σ x;
+      (useInverse, x, Vector.zipWith (fun x1 x2 => x1 ^^^ x2) y answer);
+  have twice := ⋯;
+  Equiv.piCongrRight fun x => Function.Involutive.toPerm query twice
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.permutationOracle
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.UnitRegister : Quantum.QReg :=
+Quantum.QReg.of Unit
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.UnitRegister
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.QuantumOracleComp : Quantum.QuantumOracleSpec → Type → Type 1 :=
+fun spec α => Quantum.QComp spec leanXMSS.Model.Quantum.UnitRegister leanXMSS.Model.Quantum.UnitRegister α
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.QuantumOracleComp
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.QuantumPermutationOracles : Quantum.QuantumOracleSpec :=
+{ Port := ℕ, In := fun width => Quantum.QReg.of (Fin width → leanXMSS.Model.Quantum.Slot),
+  Out := fun width => Quantum.QReg.of (Fin width → leanXMSS.Model.Quantum.Slot), Result := fun x => Unit }
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.QuantumPermutationOracles
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.classicalOracle : Type → Type → Quantum.QuantumOracleSpec :=
+fun Query Answer =>
+  { Port := Query, In := fun x => leanXMSS.Model.Quantum.UnitRegister,
+    Out := fun x => leanXMSS.Model.Quantum.UnitRegister, Result := fun x => Answer }
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.classicalOracle
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.instAddQuantumOracleSpec_model : Add Quantum.QuantumOracleSpec :=
+{
+  add := fun left right =>
+    { Port := left.Port ⊕ right.Port, In := Sum.elim left.In right.In, Out := Sum.elim left.Out right.Out,
+      Result := Sum.elim left.Result right.Result } }
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.instAddQuantumOracleSpec_model
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.ClassicalPermutationOracle : Quantum.QuantumOracleSpec :=
+leanXMSS.Model.Quantum.classicalOracle (leanXMSS.Model.PermutationQuery leanXMSS.Model.KeccakState)
+  leanXMSS.Model.KeccakState
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.ClassicalPermutationOracle
+
+/--
+info: @[reducible] def leanXMSS.Model.Quantum.QuantumRandomPermutationOracles : Quantum.QuantumOracleSpec :=
+leanXMSS.Model.Quantum.QuantumPermutationOracles + leanXMSS.Model.Quantum.ClassicalPermutationOracle
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.QuantumRandomPermutationOracles
+
+/--
+info: def leanXMSS.Model.Quantum.callClassical : {B : Quantum.QReg} →
+  leanXMSS.Model.PermutationQuery leanXMSS.Model.KeccakState →
+    Quantum.QComp leanXMSS.Model.Quantum.QuantumRandomPermutationOracles B B leanXMSS.Model.KeccakState :=
+fun {B} q =>
+  (Quantum.QuantumComp₂.query (Sum.inr q) B (Equiv.punitProd B.carrier).symm).bind fun answer =>
+    Quantum.QuantumComp₂.bind (Quantum.QComp.act (Quantum.SubInstrument.relabel (Equiv.punitProd B.carrier))) fun x =>
+      Quantum.QuantumComp₂.pure answer
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.callClassical
+
+/--
+info: def leanXMSS.Model.Quantum.runProb : {spec : Quantum.QuantumOracleSpec} →
+  {B : Quantum.QReg} → {α : Type} → ProbComp α → Quantum.QComp spec B B α :=
+fun {spec} {B} {α} sampler => simulateQ (Quantum.QComp.coinImpl spec B) sampler
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.runProb
+
+/--
+info: def leanXMSS.Model.Quantum.runClassical : {B : Quantum.QReg} →
+  {α : Type} →
+    OracleComp leanXMSS.Model.RandomPermutationOracles α →
+      Quantum.QComp leanXMSS.Model.Quantum.QuantumRandomPermutationOracles B B α :=
+fun {B} {α} algorithm =>
+  simulateQ
+    (Quantum.QComp.coinImpl leanXMSS.Model.Quantum.QuantumRandomPermutationOracles B + fun q =>
+      leanXMSS.Model.Quantum.callClassical q)
+    algorithm
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.runClassical
+
+/--
+info: def leanXMSS.Model.Quantum.permutationRuntime : Equiv.Perm leanXMSS.Model.KeccakState →
+  Quantum.QuantumRuntime leanXMSS.Model.Quantum.QuantumRandomPermutationOracles :=
+fun σ =>
+  { D := leanXMSS.Model.Quantum.UnitRegister, init := Quantum.SubState.basis (),
+    step := fun x =>
+      match x with
+      | Sum.inl width => (Quantum.SubInstrument.relabel (leanXMSS.Model.Quantum.permutationOracle width σ)).frame Unit
+      | Sum.inr (leanXMSS.Model.PermutationQuery.forward x) => (Quantum.SubInstrument.pure (σ x)).frame Unit
+      | Sum.inr (leanXMSS.Model.PermutationQuery.inverse y) =>
+        (Quantum.SubInstrument.pure ((Equiv.symm σ) y)).frame Unit }
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.permutationRuntime
+
+/--
+info: def leanXMSS.Model.Quantum.runWithRandomPermutation : {α : Type} →
+  leanXMSS.Model.Quantum.QuantumOracleComp leanXMSS.Model.Quantum.QuantumRandomPermutationOracles α → Set α → ENNReal :=
+fun {α} game E =>
+  (↑(Fintype.card (Equiv.Perm leanXMSS.Model.KeccakState)))⁻¹ *
+    ∑ σ,
+      ((leanXMSS.Model.Quantum.permutationRuntime σ).evalDist₂ Quantum.LocalSig.Interp.instruments game
+          (Quantum.SubState.basis ()))
+        E
+-/
+#guard_msgs (whitespace := lax) in
+#print leanXMSS.Model.Quantum.runWithRandomPermutation
+
 /-! ## The quantum SUF-CMA model (`Model/Quantum/SufCma.lean`) -/
 
 /--
