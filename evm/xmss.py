@@ -171,8 +171,12 @@ def merkle(P, first, leaves, height, other=None):
 def keygen_range(S, first, last):
     """A key over the leaf indices first..last: the subtrees outside are surrogates, read from SHAKE256 of the seed,
     and P binds the range. Over 0..2^b - 1 it is the specification's key pruned at b.
-    S must be fresh: one seed, one key, whatever the range."""
-    assert len(S) == 32 and 0 <= first <= last < 2**H
+    S must be fresh: one seed, one key, whatever the range.
+    Raises ValueError unless S has 32 bytes and 0 <= first <= last < 2^H."""
+    if len(S) != 32:
+        raise ValueError("seed must be 32 bytes")
+    if not 0 <= first <= last < 2**H:
+        raise ValueError(f"leaf range must satisfy 0 <= first <= last < {2**H}")
     P, prf = keys(S, first, last)
 
     def surrogate(z, j):
@@ -185,9 +189,15 @@ def keygen_range(S, first, last):
 def sign(sk, e, m):
     """The signature of m at leaf index e: e (4 bytes, big-endian), the least randomizer from R0 on, big-endian
     modulo 2^(8 N), whose digest has digits of sum T, the chains opened at its digits, the path. Never sign two
-    messages at one leaf index."""
+    messages at one leaf index.
+
+    Raises ValueError if the message length differs from MSG_LEN or the index is outside the key's range.
+    Returns None if the search for a randomizer runs out of attempts."""
     S, P, prf, root, first, last, levels, surrogate = sk
-    assert len(m) == MSG_LEN and first <= e <= last
+    if len(m) != MSG_LEN:
+        raise ValueError(f"message must be {MSG_LEN} bytes")
+    if not first <= e <= last:
+        raise ValueError(f"leaf index must be in the key's range [{first}, {last}]")
     R0 = int.from_bytes(keccak256(prf + P + FRAME + m + be32(e))[:N], "big")
     for c in range(ATTEMPTS):
         R = ((R0 + c) % 2**(8 * N)).to_bytes(N, "big")
@@ -221,4 +231,21 @@ if __name__ == "__main__":
     assert len(sig) == SIG == 2264 and verify(pk, m, sig) and sig[:4] == (500).to_bytes(4, "big")
     assert not verify(pk, m, (501).to_bytes(4, "big") + sig[4:])
     assert not verify(pk, m[::-1], sig) and not verify(pk, m, sig[:-1] + bytes([sig[-1] ^ 1]))
+    invalid_calls = [
+        (keygen_range, (bytes(31), 0, 0)),
+        (keygen_range, (bytes(33), 0, 0)),
+        (keygen_range, (bytes(32), 2, 1)),
+        (keygen_range, (bytes(32), -1, 0)),
+        (keygen_range, (bytes(32), 2**H, 2**H)),
+        (sign, (sk, 500, m[:-1])),
+        (sign, (sk, 500, m + b"\0")),
+        (sign, (sk, -1, m)),
+        (sign, (sk, 1024, m)),
+    ]
+    for function, args in invalid_calls:
+        try:
+            function(*args)
+        except ValueError:
+            continue
+        raise SystemExit(f"{function.__name__} accepted invalid arguments")
     print("ok: public key", pk.hex())
