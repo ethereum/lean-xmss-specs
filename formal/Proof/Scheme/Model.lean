@@ -72,7 +72,7 @@ abbrev HashInput := List UInt8
 def truncateHash (output : HashOutput) : Digest :=
   output.extractLsb' 0 digestBits
 
-/-- `pk = (root, P)`. -/
+/-- The public key: its root and its parameter `P`, as bytes `P ‖ root` (`Spec.encPublicKey`). -/
 structure PublicKey where
   root : Digest
   parameter : PublicParameter
@@ -203,10 +203,10 @@ def hashCacheOfLog (log : QueryLog HashSpec) : QueryCache HashSpec :=
 
 namespace Concrete
 
-/-- The signed context: the 18 ASCII bytes `leanXMSS:h32w4T160`. -/
+/-- The signed context: the 18 bytes `leanXMSS:160-v1` followed by 3 zero bytes. -/
 def encodingContext : HashInput :=
-  [0x6c, 0x65, 0x61, 0x6e, 0x58, 0x4d, 0x53, 0x53, 0x3a, 0x68, 0x33, 0x32, 0x77, 0x34, 0x54, 0x31,
-    0x36, 0x30]
+  [0x6c, 0x65, 0x61, 0x6e, 0x58, 0x4d, 0x53, 0x53, 0x3a, 0x31, 0x36, 0x30, 0x2d, 0x76, 0x31, 0x00,
+    0x00, 0x00]
 
 /-- `F = 0 || 18 || ctx`, FIPS 205's pure framing of the context, 20 bytes. -/
 def encodingFrame : HashInput :=
@@ -367,24 +367,37 @@ def merkleNodeOfNat (value : Nat) : MerkleNode :=
 def childNode (node : MerkleNode) (right : Bool) : MerkleNode :=
   merkleNodeOfNat (2 * node.val + if right then 1 else 0)
 
-/-- `X_{levels,node}`, the Merkle tree over the one-time leaves. -/
-def treeNode (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
+/-- Kernel-opaque wrapper: blocks kernel `whnf` reduction of large definitions (e.g. height-32 trees
+or huge `Fintype` samplers) while exposing `kernelOpaque_eq` for equational proofs. -/
+noncomputable def kernelOpaque {α : Sort*} (a : α) : α :=
+  Classical.choose (⟨a, rfl⟩ : ∃ x, x = a)
+
+theorem kernelOpaque_eq {α : Sort*} (a : α) : kernelOpaque a = a :=
+  Classical.choose_spec (⟨a, rfl⟩ : ∃ x, x = a)
+
+/-- Underlying structurally recursive definition of `treeNode`. -/
+def treeNodeAux (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     Nat → MerkleNode → m Digest
   | 0, node => leafAt parameter secret node
   | levels + 1, node => do
-      let left ← treeNode parameter secret levels (childNode node false)
-      let right ← treeNode parameter secret levels (childNode node true)
+      let left ← treeNodeAux parameter secret levels (childNode node false)
+      let right ← treeNodeAux parameter secret levels (childNode node true)
       if hlevel : levels < treeHeight then
         nodeHash parameter ⟨levels, hlevel⟩ node left right
       else
         pure 0
+
+/-- `X_{levels,node}`, the Merkle tree over the one-time leaves. -/
+noncomputable def treeNode (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
+    Nat → MerkleNode → m Digest :=
+  kernelOpaque (treeNodeAux (m := m) parameter secret)
 
 /-- The public root is node `0` of level `h`. -/
 def rootNode : MerkleNode :=
   ⟨0, by simp [lifetime]⟩
 
 /-- The honest computation of key generation: the tree's root. -/
-def honestKeygen (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
+noncomputable def honestKeygen (parameter : PublicParameter) (secret : LeafIndex → ChainIndex → Digest) :
     m Digest :=
   treeNode parameter secret treeHeight rootNode
 
@@ -393,7 +406,7 @@ def replayHash (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
   fun input => (cache input).getD 0
 
 /-- Compute the stored chain values and nodes by replaying the key-generation query log. -/
-def precomputedSecretKey (parameter : PublicParameter) (root : Digest)
+noncomputable def precomputedSecretKey (parameter : PublicParameter) (root : Digest)
     (secret : LeafIndex → ChainIndex → Digest) (cache : QueryCache HashSpec) :
     SecretKey where
   parameter := parameter

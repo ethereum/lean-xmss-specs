@@ -3,7 +3,6 @@ module
 public import Proof.Transfer.OnPaths
 public import Proof.Transfer.TwoHashes
 public import Proof.Transfer.PiOnly
-public import Proof.Transfer.Linear
 
 section
 
@@ -78,7 +77,7 @@ section Weight
 
 variable {ι ι' : Type} {spec : OracleSpec.{0, 0} ι} {spec' : OracleSpec.{0, 0} ι'} {α : Type}
 
-theorem _root_.leanXMSS.Model.QueryCostAtMost.mul_weight {oa : OracleComp spec α} {w : ι → ℕ} {a : ℕ} (k : ℕ)
+theorem _root_.leanXMSS.Transfer.QueryCostAtMost.mul_weight {oa : OracleComp spec α} {w : ι → ℕ} {a : ℕ} (k : ℕ)
     (h : QueryCostAtMost oa w a) : QueryCostAtMost oa (fun t ↦ k * w t) (k * a) := by
   induction oa using OracleComp.inductionOn generalizing a with
   | pure x => trivial

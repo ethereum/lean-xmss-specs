@@ -75,7 +75,7 @@ theorem truncate_cost {α : Type} (oa : OracleComp (RandomPermutationOracles + (
     · exact ih _ _
 
 /-- The cut adversary keeps the adversary's bounds in every cost. -/
-theorem _root_.leanXMSS.Model.QueryCostAtMost.truncate {α : Type}
+theorem _root_.leanXMSS.Transfer.QueryCostAtMost.truncate {α : Type}
     {oa : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α}
     {w : (RandomPermutationOracles + (Req →ₒ Resp)).Domain → ℕ} {Q : ℕ}
     (h : QueryCostAtMost oa w Q) (b : ℕ) : QueryCostAtMost (Transfer.truncate cost oa b) w Q := by
@@ -104,6 +104,7 @@ theorem truncate_eq_self {α : Type}
 
 variable (σ : Equiv.Perm KeccakState) (sign : Req → OracleComp RandomPermutationOracles Resp)
 
+omit [Inhabited Resp] in
 /-- The signing phase from a transcript longer than `B`: an event null on such transcripts is
 null. -/
 theorem prEvent_phase_eq_zero {α γ : Type} (B : ℕ)
