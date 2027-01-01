@@ -92,7 +92,8 @@ WOTS_KEY_CALLS = 1 + CHAINS * (CHAIN_LENGTH - 1) + 1
 VERIFY_STEPS = CHAINS * (CHAIN_LENGTH - 1) - TARGET_SUM   # the chain steps left to the verifier: 80
 
 CODEWORD = Fraction(n_sum(CHAINS, CHAIN_LENGTH, TARGET_SUM), CHAIN_LENGTH**CHAINS)   # an attempt's digits sum to T
-TRIES = 1 / CODEWORD   # the expected attempts of a search that never stops, ~2^16.36
+# The expected attempts of a search that never stops, ~2^16.36, if its digests are uniform and independent.
+TRIES = 1 / CODEWORD
 # The expected attempts of the signer's search, which stops after ATTEMPTS: sum over k < ATTEMPTS of (1 - p)^k,
 # TRIES less TRIES (1 - p)^ATTEMPTS, a term below 2^-40000: TRIES to every printed digit.
 _check(ATTEMPTS * -math.log2(1 - float(CODEWORD)) > 40000)
@@ -129,7 +130,7 @@ def sign_worst():
 
 
 def sign_expected():
-    """Expected permutations of a signature: TRIES digests (see TRIES)."""
+    """Estimate the signing work assuming uniform, independent digests (see TRIES)."""
     return SIGN_FIXED + TRIES * DIGEST
 
 
@@ -141,7 +142,8 @@ def search_within(bits):
 
 
 def sign_within(bits):
-    """Permutations a signature exceeds with probability at most 2^-bits."""
+    """Compute the signing threshold under the independent uniform digest model.
+    For the separate random permutation theorem at 160 bits, see signingCost and Model.SignsWithin."""
     return SIGN_FIXED + search_within(bits) * DIGEST
 
 
@@ -165,15 +167,21 @@ CALLDATA = 4 + 3 * 32 + abi_bytes(PUBLIC_KEY) + abi_bytes(MESSAGE) + abi_bytes(S
 
 def main():
     print(f"leanXMSS: {BITS} bits (158 for up to 2^40 users), hash values of {N} bytes; tree of height {H} (2^{H} signatures), WOTS+C {CHAINS} "
-          f"chains of length {CHAIN_LENGTH}, T = {TARGET_SUM} (codeword probability 2^{math.log2(CODEWORD):.3f}, "
-          f"{float(TRIES):,.2f} attempts expected)")
+          f"chains of length {CHAIN_LENGTH}, T = {TARGET_SUM}")
     print(f"public key {PUBLIC_KEY} bytes, signature {SIZE:,} bytes; verification {VERIFY} Keccak-f permutations "
           f"in {VERIFY_CALLS} hash calls")
     print(f"key generation {keygen():,} permutations (266 * 2^32) in {keygen_calls():,} hash calls; pruned to the "
           f"leaf indices below 2^b, 266 * 2^b + 2 * (32 - b) permutations (2^20: {keygen(20):,})")
-    print(f"signing: {float(sign_expected()):,.0f} expected ({SIGN_FIXED:,} besides the search), at most "
-          f"{sign_worst():,} (2^32 + {sign_worst() - 2**32:,}), more than {sign_within(160):,} with probability at most "
-          f"2^-160")
+    print(f"signing: at most {sign_worst():,} permutations (2^32 + {sign_worst() - 2**32:,}), {SIGN_FIXED:,} of them "
+          f"besides the search")
+    print(f"  estimate under uniform, independent digests (codeword probability 2^{math.log2(CODEWORD):.3f})")
+    print(f"    {float(TRIES):,.2f} expected attempts, {float(sign_expected()):,.0f} expected permutations")
+    print("  signingCost in formal/Statements/Costs.lean (random permutation model)")
+    print("    The adversary chooses the leaf index and message of the final request.")
+    print("    The probability that all three conditions hold is at most (q + 1) * 2^-160.")
+    print("    - No leaf index repeats, including the final request.")
+    print("    - The adversary makes at most q calls in total to the permutation and its inverse.")
+    print(f"    - The final signing returns no signature or takes more than {sign_within(160):,} permutation calls.")
     print(f"EVM: calldata {CALLDATA:,} bytes")
 
 
