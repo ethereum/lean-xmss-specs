@@ -12,7 +12,7 @@ A stateful hash-based signature scheme for Ethereum, with a Lean 4 proof of its 
 | Construction     | One Merkle tree `h=32` · WOTS+C `v=80, w=4, T=160` · FIPS 205 addresses    |
 | Security         | 159-bit SUF-CMA in the random permutation model                            |
 | Signature limit  | 2^32 signatures, one per leaf index (stateful: never sign twice at one)    |
-| Pruned keys      | A key may keep only the leaf indices `[0, 2^b)`, `b ≤ 32`                  |
+| Pruned keys      | Only `[0, 2^b)`, `b ≤ 32`: no other range makes a leanXMSS key             |
 | One key per seed | Never generate two keys from one seed, not even with different `b`         |
 | Signature        | 2,264 B (4-byte leaf index first)                                          |
 | Keys             | 40 B public key, 32 B secret seed                                          |
@@ -33,6 +33,8 @@ A cold call from another contract adds 2,500 gas on Prague. On Glamsterdam,
 | Check the security claims  | [formal/README.md](formal/README.md)                           |
 | Verify signatures on chain | [evm/README.md](evm/README.md) (reference verifier)            |
 | Produce signatures         | [evm/xmss.py](evm/xmss.py) (Python reference signer)           |
+| Compare the verifiers      | [tests/verifier](tests/verifier/) (Lean, Python and EVM)       |
+| Run canonical test vectors | [vectors/README.md](vectors/README.md) (Lean-anchored corpus)  |
 
 The Lean specification is authoritative; the Python signer and EVM verifier are
 reference implementations. The standalone Geas verifier ([evm/asm/main.eas](evm/asm/main.eas))
@@ -41,6 +43,9 @@ with typed Solidity wrappers in [evm/src/](evm/src/) and Foundry tests in [evm/t
 [scripts/check.py](scripts/check.py) checks that the bytecode, wrapper, and Lean statement checks stay consistent.
 
 ## Verify
+
+See [the verifier guide](tests/verifier/) for Python setup, differential
+tests and replay. The standard checks need no pip packages.
 
 ```sh
 (cd evm && make test)                                     # check Geas assembly/bytecode and run Foundry tests

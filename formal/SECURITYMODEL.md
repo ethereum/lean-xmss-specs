@@ -3,7 +3,7 @@
 How the security theorems of `Statements/Security.lean` and `Statements/QuantumSecurity.lean` are stated: the classical
 game of `Model/SufCma.lean`, the quantum game of `Model/Quantum/SufCma.lean`, what counts as the adversary's work, and
 the theorems for one and for many users. The model is that of
-[leanSPHINCS](https://github.com/ethereum/lean-sphincs/blob/34833cf9c75a5b9c8ee385e7a776ac05d3387583/formal/SECURITYMODEL.md),
+[leanSPHINCS](https://github.com/ethereum/lean-sphincs/blob/395169fc92c7c378aa7f39ef9c06af38a2ace67c/formal/SECURITYMODEL.md),
 except that the scheme is stateful: the signing oracle takes a leaf index, and the game accounts for its reuse.
 
 ## The game
@@ -15,10 +15,18 @@ a signing oracle that takes a user, a leaf index and a message and answers with 
 leaf index under that user's secret key, or with nothing if the signer gives up. At the end it outputs a user, a
 message and a signature. It wins if the signature verifies under that user's public key, the adversary never
 requested one leaf index twice for that user, and the signing oracle never returned this signature for this user and
-message (at any leaf index). The game counts the work of a run by kind (`QueryKind`): the signing requests (`sign`),
-the signing requests for the user of the forgery (`signTarget`, written `q_Target`), the adversary's own calls of `π`
-and `π⁻¹` (`direct`), the calls of `π` of key generation (`keygen`), of the signer (`signer`) and of the verification
-of the forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all users.
+message (at any leaf index). The game records six counts (`QueryKind`).
+
+| Counter | What it counts |
+|---|---|
+| `signingRequests` | Signing requests across all users. |
+| `targetSigningRequests` (`q_Target`) | Signing requests for the user of the forgery. |
+| `direct` | The adversary's own calls to `π` and `π⁻¹`. |
+| `keygen` | Calls to `π` during key generation for all users. |
+| `signer` | Calls to `π` made by all signers across all requests. |
+| `verifier` | Calls to `π` when verifying the forgery. |
+
+Both request counters include repeated requests and requests that return no signature.
 
 ### Leaf indices
 
@@ -28,14 +36,13 @@ forgery for a user to which the adversary requested one leaf index twice does no
 leaf indices for the other users, and a forgery for a user whose leaf indices it never repeated still wins.
 
 A key pruned to the leaf indices below `2^b` (`Spec.scheme b`, `b ≤ 32`; `b = 32` is the whole tree) has `2^b`
-leaf indices, so a winning run makes at most `2^b ≤ 2^32` signing requests for the user of the forgery. The theorems
-set the cap `maxSignings` on these requests to `2^32`, which restricts nothing further.
+leaf indices, so a winning run makes at most `2^b ≤ 2^32` signing requests for the user of the forgery.
+The classical theorems set `maxSignings` to `2^32`, which adds no restriction. The quantum game uses the
+leaf-index rule directly.
 
-`signTarget` counts every signing request for the user of the forgery, including requests that return no
-signature. It does not count distinct messages or returned signatures. The reference signer and verifier do not
-enforce the signing limits or the obligation on leaf indices. The classical theorems in `Statements/Security.lean` are
-for a classical adversary in the random permutation model (they give no bound for Keccak-f[1600] itself); quantum
-adversaries are covered separately below.
+The application enforces the signing limits and the rule on leaf indices. The reference signer and verifier
+do not enforce them. The classical theorems in `Statements/Security.lean` cover classical adversaries in the
+random permutation model. The quantum theorems are described below.
 
 ### One key per seed
 
@@ -65,13 +72,11 @@ forgery (see `QueryKind`). In their most conservative mode, `{q_H}`, our bound b
 users. It takes into account how security degrades when the attacker has the option of attacking a big set of users
 (instead of just targeting a single one).
 
-Its counting mode also counts signing requests, for all users (mode: `{direct, sign, verifier}`), for the same reason
-as in leanSPHINCS. With one user, a winning run makes at most one signing request per leaf index, so the
-signatures, and with them the signer's calls of `π`, are bounded too. In the multi-user setting, however, the adversary can cause Alice to sign as many times as it wants, even if
-Alice is not the target that gets attacked, and it may even repeat her leaf indices. This unlimited signing is an
-issue: the proof replaces the hash function with random oracles, and this step loses `Q² / 2^509`, where `Q` is the
-number of `π` calls of all parties. If we did not count the signing requests, the adversary could use them to bloat
-up that term and reduce security.
+The counting mode `{direct, signingRequests, verifier}` charges one unit per signing request to any user.
+With one user, the rule on leaf indices bounds the total number of signing requests on a winning run.
+With several users, the adversary may repeat leaf indices for users other than the user of the forgery.
+The proof replaces the hash function with random oracles at a cost of `Q² / 2^509`, where `Q` counts the
+calls to `π` of all parties. Charging for signing requests also bounds the signers' contribution to `Q`.
 
 The classical theorems hold for every pruning `b`, with all users pruned at the same `b`.
 
@@ -79,7 +84,7 @@ The classical theorems hold for every pruning `b`, with all users pruned at the 
 
 If the users choose different prunings, security would follow from the theorems for each `b` by one reduction for
 every pruning, as in leanSPHINCS's
-[Why one profile suffices](https://github.com/ethereum/lean-sphincs/blob/34833cf9c75a5b9c8ee385e7a776ac05d3387583/formal/SECURITYMODEL.md#why-one-profile-suffices).
+[Why one profile suffices](https://github.com/ethereum/lean-sphincs/blob/395169fc92c7c378aa7f39ef9c06af38a2ace67c/formal/SECURITYMODEL.md#why-one-profile-suffices).
 The reduction for `b` plays the game for `b` alone: it forwards the public keys and signing requests of the users
 pruned at `b`, and simulates the users of the other prunings honestly, generating their keys from their own
 independent seeds and answering their
@@ -88,10 +93,10 @@ signing requests with the shared permutation. When the adversary forges for a us
 these reductions.
 
 This holds only if the mixed game charges the adversary for that simulation, i.e. if its counting mode also counts
-the calls of `π` of key generation and of the signer (`{direct, sign, keygen, signer, verifier}`). Then each
+the calls of `π` of key generation and of the signer (`{direct, signingRequests, keygen, signer, verifier}`). Then each
 reduction does at most the adversary's work, and users of `m` prunings, up to `2^40` users of each, get
-`158 − ⌈log₂ m⌉` bits. In the mode of the multi-user theorem, `{direct, sign, verifier}`, the reductions do more
-work than the adversary (a key pruned at `b` takes up to `266 · 2^b + 2 · (32 − b)` calls of `π` to generate, a
+`158 − ⌈log₂ m⌉` bits. In the mode of the multi-user theorem, `{direct, signingRequests, verifier}`, the reductions
+do more work than the adversary (a key pruned at `b` takes up to `266 · 2^b + 2 · (32 − b)` calls of `π` to generate, a
 signature up to 9,627,535 except with negligible probability), and the bound loses accordingly. This is a sketch:
 the composition lemma is not formalized.
 
@@ -101,33 +106,51 @@ the composition lemma is not formalized.
 unforgeability theorems for every pruning `b` (`Spec.scheme b`, `b ≤ 32`, all users pruned at the same `b`) in the
 quantum random permutation model (QRPM).
 
-The [quantum SUF-CMA game](Model/Quantum/SufCma.lean) mirrors the [classical game](Model/SufCma.lean) without
-corruption: one uniform permutation `π` of the 1,600-bit Keccak state serves key generation, signing, verification, and
-the adversary (for an ideal permutation, not Keccak-f[1600] itself), and each of `numUsers` users samples its seed
-independently from `scheme.sampleSeed`. In each
-[permutation round](Model/Quantum/RandomPermutationModel.lean) the adversary queries `P` slots in parallel, choosing
-forward (`π`) or inverse (`π⁻¹`) *coherently* in superposition with XOR response registers. Signing requests are
-classical (every request is logged, including repeats and `none`). A run that requests one leaf index twice for the
-forged user is a loss; a new signature on a previously signed message still counts as a forgery.
+The [quantum SUF-CMA game](Model/Quantum/SufCma.lean) mirrors the [classical game](Model/SufCma.lean)
+without corruption. Key generation, signing, verification and the adversary share one uniform permutation
+`π` of the 1,600-bit Keccak state. Each user draws a seed independently from `scheme.sampleSeed`.
 
-* **Single-user (`qrpmUnforgeability`)**: `maxUsers = 1`, counting mode `{.direct}` counts only quantum rounds.
-  Because any winning run uses each of the `2^b` leaf indices at most once, signing requests are capped automatically
-  at `2^b ≤ 2^32` without being charged to `q`.
-* **Multi-user (`multiUserQrpmUnforgeability`)**: `maxUsers = 2^40`, counting mode `{.direct, .sign}` counts each
-  quantum round and each signing request to **any** user as one unit of `q`. Counting signing requests across all users
-  prevents an adversary from bloating capacity collisions via unlimited signing queries to unattacked users. For
-  `P ≥ 1`, `P · q` therefore bounds the total number of parallel permutation slots queried, not the number of quantum
-  gates.
-* In both regimes, at depth `q ≤ 2^40` and total parallel slot work `P · q ≤ 2^109`, the adversary's forging
-  probability is at most `1/2`.
+The adversary chooses the number of parallel slots in each
+[permutation round](Model/Quantum/RandomPermutationModel.lean) classically. The choice can depend on
+earlier results. The width determines the size of the query register, while each slot holds a direction
+bit, an input and an XOR response register. This lets a slot query `π` or `π⁻¹` in superposition.
+Slots may be entangled. A round of width zero still counts as a round.
+
+The game logs every classical signing request, including repeats and failures. Reusing a leaf index
+for the user of the forgery loses the game. A new signature on a previously signed message still
+counts as a forgery.
+
+Both quantum theorems bound the probability of winning within the following budgets.
+
+- `depth` limits the number of permutation rounds.
+- `q` limits the sum of the widths of all rounds. Both theorems use counting mode `{.direct}`.
+  The game also records signing requests and the calls made by key generation, signing and verification,
+  so the same definition of advantage supports other counting modes.
+- `maxSignings` limits requests for the forgery target to `2^32`. On a winning run the distinct
+  leaf indices already imply at most `2^b` requests for that user.
+- `maxTotalSignings` limits the total number of requests across all users. It imposes no individual
+  limit on other users, who may also repeat leaf indices.
+
+| Theorem | `maxUsers` | `maxTotalSignings` | Additive term `ε` |
+|---|---:|---:|---:|
+| `qrpmUnforgeability` | `1` | `2^32` | `1 / 2^86` |
+| `multiUserQrpmUnforgeability` | `2^40` | `2^40 · 2^32 = 2^72` | `1 / 2^46` |
+
+The shared budget covers every leaf of every key, even for the full tree. It stays the same when fewer
+users participate. For every `q` and `depth`, the probability of a successful forgery within budget is at most
+
+`(343 · q · depth + 2^28 · q) / 2^160 + ε`.
+
+Both theorems also prove a bound of `1/2` when `depth ≤ 2^40` and `q ≤ 2^111`, with the full signing budgets
+above. The [square-root estimates](Proof/Quantum/Xmss/Ledger.lean) give the derivation of the coefficients.
 
 ## Not covered
 
-The theorems do not cover: several keys generated from one seed, at one or at different prunings (the application
-must not do this, see *One key per seed*); users with different prunings (a sketch above); keys pruned to a range of leaf indices
-other than `0..2^b - 1`; messages of other than 40 bytes; a signer other than the deterministic
-one of `Scheme/Spec.lean`; a seed that is not uniformly random; Keccak-f[1600] itself (all theorems are in the ideal
-permutation model); the link between this model and an implementation.
+The theorems do not cover: several keys generated from one seed, at one or at different prunings (the application must
+not do this, see *One key per seed*); users with different prunings (a sketch above); keys over a range of leaf
+indices other than `0..2^b - 1`, which are not leanXMSS keys (`Scheme/Spec.lean`); messages of other than 40 bytes; a
+signer other than the deterministic one of `Scheme/Spec.lean`; a seed that is not uniformly random; Keccak-f[1600]
+itself (all theorems are in the ideal permutation model); the link between this model and an implementation.
 
 ### BUFF properties
 

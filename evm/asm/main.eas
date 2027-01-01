@@ -73,7 +73,7 @@
 #define SIG_BYTES = SIG_SIBLINGS + (H * N)  ; 2264 B total signature
 
 ;;; ABI head & canonical calldata offsets.
-#define SH_SELECTOR = 224                   ; shift right to extract 4-byte prefix
+#define SH_4BYTE = 224                      ; shift right to extract 4-byte prefix
 #define CD_PK_OFF = 0x60                    ; canonical pk offset
 #define CD_MSG_OFF = 0xc0                   ; canonical message offset
 #define CD_SIG_OFF = 0x120                  ; canonical signature offset
@@ -131,7 +131,7 @@
     callvalue                               ; [bad]
     push 0                                  ; [0, bad]
     calldataload                            ; [w0, bad]
-    push SH_SELECTOR                        ; [224, w0, bad]
+    push SH_4BYTE                           ; [224, w0, bad]
     shr                                     ; [sel, bad]
     push SEL_VERIFY                         ; [SEL_VERIFY, sel, bad]
     xor                                     ; [diff, bad]
@@ -167,7 +167,7 @@ verify:                                     ; []
     ;; Leaf index e: first 4 bytes of sig, big-endian.
     push CD_SIG                             ; [0x144]
     calldataload                            ; [w]
-    push SH_SELECTOR                        ; [224, w]
+    push SH_4BYTE                           ; [224, w]
     shr                                     ; [e]
 
     ;; Assemble keccak256(R | P | root | 0x00 | 18 | context | m | BE_32(e)) at 0x00..0x7c.
