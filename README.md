@@ -7,6 +7,11 @@ A stateful hash-based signature scheme for Ethereum, with a Lean 4 proof of its 
 
 ## Parameters
 
+The 159-bit bound applies to one user in the classical random permutation model.
+The budget counts the adversary's calls to the permutation and its inverse, plus the permutation calls made to verify the forgery.
+Key generation and signing are outside this budget.
+See [the counting rule](formal/SECURITYMODEL.md#defining-bits-of-security) and [the theorem](formal/Statements/Security.lean).
+
 | Property         | Value                                                                      |
 | ---------------- | -------------------------------------------------------------------------- |
 | Construction     | One Merkle tree `h=32` · WOTS+C `v=80, w=4, T=160` · FIPS 205 addresses    |
