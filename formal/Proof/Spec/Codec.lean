@@ -31,8 +31,8 @@ def encDigest (d : Digest) : Bytes := le N d.toNat
 /-- 20 bytes as a hash value. -/
 def decDigest (l : Bytes) : Digest := ofBytes 20 l
 
-/-- A public key as `root ‖ P`. -/
-def encPublicKey (pk : PublicKey) : Bytes := encDigest pk.root ++ encDigest pk.parameter
+/-- A public key as `P ‖ root`. -/
+def encPublicKey (pk : PublicKey) : Bytes := encDigest pk.parameter ++ encDigest pk.root
 
 /-- A 32-byte seed as the proofs' seed. -/
 def decSeed (s : Vector UInt8 32) : MasterSeed := ofBytes 32 s.toList
@@ -43,8 +43,12 @@ def decMessage (m : Vector UInt8 MSG_LEN) : Message := ofBytes 40 m.toList
 /-- The proofs' message as its 40 bytes. -/
 def encMessage (m : Message) : Bytes := le 40 m.toNat
 
-/-- A leaf index as the proofs' leaf index. -/
-def decIndex (e : Fin (2 ^ H)) : LeafIndex := ⟨e.val, e.isLt⟩
+/-- The pruning of `scheme b`: the proofs' key signs at the leaf indices below `2^b`. -/
+@[reducible] def pruning (b : Fin (H + 1)) : Pruning := ⟨b.val, Nat.le_of_lt_succ b.isLt⟩
+
+/-- A leaf index below `2^b` as the proofs' leaf index. -/
+def decIndex {b : Fin (H + 1)} (e : Fin (2 ^ b.val)) : LeafIndex :=
+  ⟨e.val, lt_of_lt_of_le e.isLt (Nat.pow_le_pow_right (by norm_num) (Nat.le_of_lt_succ b.isLt))⟩
 
 /-- A randomizer as its 20 bytes, big-endian. -/
 def encRandomizer (r : Randomizer) : Bytes := be N r.toNat
@@ -52,16 +56,17 @@ def encRandomizer (r : Randomizer) : Bytes := be N r.toNat
 /-- 20 bytes as a randomizer, big-endian. -/
 def decRandomizer (l : Bytes) : Randomizer := BitVec.ofNat digestBits (toNat l)
 
-/-- A signature as its 2,260 bytes: the randomizer, the chain values, the path. -/
+/-- A signature as its 2,264 bytes: the leaf index, the randomizer, the chain values, the path. -/
 def encSignature (s : Generic.Signature) : Bytes :=
-  encRandomizer s.randomizer ++ (List.ofFn s.chainValues).flatMap encDigest ++
+  be 4 s.leafIndex.val ++ encRandomizer s.randomizer ++ (List.ofFn s.chainValues).flatMap encDigest ++
     (List.ofFn s.authenticationPath).flatMap encDigest
 
-/-- Bytes as a signature: the inverse of `encSignature` on the 2,260-byte strings. -/
+/-- Bytes as a signature: the inverse of `encSignature` on the 2,264-byte strings. -/
 def decSignature (b : Bytes) : Generic.Signature where
-  randomizer := decRandomizer (b.take N)
-  chainValues i := decDigest ((chunks ((b.drop N).take (V * N)) N).getD i.val [])
-  authenticationPath z := decDigest ((chunks (b.drop (N + V * N)) N).getD z.val [])
+  leafIndex := ⟨toNat (b.take 4) % 2 ^ 32, Nat.mod_lt _ (by decide)⟩
+  randomizer := decRandomizer ((b.drop 4).take N)
+  chainValues i := decDigest ((chunks ((b.drop (4 + N)).take (V * N)) N).getD i.val [])
+  authenticationPath z := decDigest ((chunks (b.drop (4 + N + V * N)) N).getD z.val [])
 
 /-! ## Hash values -/
 

@@ -1,6 +1,7 @@
 module
 
 public import Scheme.Spec
+public import Proof.Spec.Bytes
 public import Model.Costs
 import all Batteries.Data.List.Basic
 
@@ -196,6 +197,8 @@ theorem runs_th (P address x : Bytes) :
 /-! ### Lengths -/
 
 theorem be_length (width x : ℕ) : (be width x).length = width := by simp [be]
+
+theorem le_length (width x : ℕ) : (le width x).length = width := by simp [le]
 
 theorem adrs_length (typ keypair word2 word3 : ℕ) : (adrs typ keypair word2 word3).length = 22 := by
   simp [adrs, be_length]
