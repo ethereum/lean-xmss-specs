@@ -64,7 +64,8 @@ noncomputable def hashEager (table : {x // P x} → R) (x : D) : StateT (Cache D
 /-- The random oracle with its answers on `P` drawn in advance, as `table`: the other inputs are
 answered lazily. -/
 noncomputable def eagerImpl (table : {x // P x} → R) :
-    QueryImpl (World D R) (StateT (Cache D R) ProbComp)
+    QueryImpl (World D R) (StateT (Cache D R) ProbComp) where
+  toFun
   | .inl n => sampleStep n
   | .inr x => hashEager P table x
 

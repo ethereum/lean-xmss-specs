@@ -104,6 +104,8 @@ variable [Fintype S] [DecidableEq S] [SampleableType S]
 
 /-- A lazily sampled random function in both directions: a fresh answer may repeat a used point. -/
 noncomputable def lazyFun : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp)
+    where
+  toFun
   | .forward x => StateT.mk fun A =>
       match forwardLookup A x with
       | some y => pure (y, A)

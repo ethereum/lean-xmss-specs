@@ -106,7 +106,9 @@ theorem allQ_randomizerTries (P root : Bytes) {e : ℕ} (he : e < 2 ^ H) {m : By
     ∀ a c₀, AllQueriesSatisfy (randomizerTries khH P root e m R0 a c₀) (OffLines b P root e)
   | 0, _ => allQueriesSatisfy_pure _ _
   | a + 1, c₀ => by
-    rw [randomizerTries, digits_khH, bind_assoc]
+    rw [randomizerTries]
+    dsimp only
+    rw [digits_khH, bind_assoc]
     refine allQueriesSatisfy_bind
       (allQ_map _ ((allQueriesSatisfy_query_iff (spec := Hashes) (Sum.inl _) _).mpr ?_))
       fun d ↦ ?_

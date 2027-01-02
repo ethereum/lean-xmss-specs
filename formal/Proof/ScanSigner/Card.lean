@@ -37,7 +37,8 @@ theorem card_valid_eq_codeCount :
     (Finset.univ.filter Valid : Finset Encoding).card =
       leanXMSS.Generic.Codeword.codeCount leanXMSS.Generic.targetSum := by
   have hv : ∀ x : Encoding, Valid x ↔ leanXMSS.HashSig.digitSum x = leanXMSS.Generic.targetSum := fun _ => by
-    unfold Valid sum leanXMSS.HashSig.digitSum
+    unfold Valid sum
+    delta leanXMSS.HashSig.digitSum
     exact Iff.rfl
   unfold leanXMSS.Generic.Codeword.codeCount
   exact Finset.card_bij (fun x _ => x)

@@ -133,14 +133,14 @@ def askTail (u : Fin N) (e : LeafIndex) (w : Encoding) : OracleComp (GameSpec N)
 
 /-- Lift a unified-oracle computation into `GameSpec N`. -/
 def liftWorld {α : Type} (x : OracleComp UWorld α) : OracleComp (GameSpec N) α :=
-  simulateQ (fun t => liftM ((GameSpec N).query (.inl t))) x
+  simulateQ ⟨fun t => liftM ((GameSpec N).query (.inl t))⟩ x
 
 theorem simulateQ_liftWorld {α : Type} {m : Type → Type} [Monad m] [LawfulMonad m]
     (impl : QueryImpl (GameSpec N) m) (x : OracleComp UWorld α) :
-    simulateQ impl (liftWorld x) = simulateQ (fun t => impl (.inl t)) x := by
+    simulateQ impl (liftWorld x) = simulateQ ⟨fun t => impl (.inl t)⟩ x := by
   unfold liftWorld
   rw [simulateQ_comp]
-  exact congrArg (fun h => simulateQ h x) (funext fun t => simulateQ_spec_query _ _)
+  exact congrArg (fun h => simulateQ h x) (QueryImpl.ext fun t => simulateQ_spec_query _ _)
 
 /-- Sign `(e, m)` for user `u` under public key `pk` via `askBase`, `otsScan`, and `askTail`; nothing
 from leaf index `2^b` on. -/
@@ -177,7 +177,8 @@ def GameState.leafUsed (g : GameState N) (u : Fin N) (e : LeafIndex) : Bool :=
   g.signed.any fun entry => decide (entry.1.1 = u ∧ entry.1.2.leafIndex = e)
 
 /-- The adversary's and verifier's unified-oracle queries, capped at `qH` hash calls. -/
-def worldHandler (qH : ℕ) : QueryImpl UWorld (StateT (GameState N) (OracleComp (GameSpec N)))
+def worldHandler (qH : ℕ) : QueryImpl UWorld (StateT (GameState N) (OracleComp (GameSpec N))) where
+  toFun
   | .inl n => StateT.lift (liftM ((GameSpec N).query (.inl (.inl n))))
   | .inr x => StateT.mk fun g =>
     if g.hashes < qH then
@@ -190,7 +191,7 @@ whenever leaf index `req.leafIndex` was already used for `u`, and delegates fres
 `signVia`. -/
 def signHandler (pk : Fin N → PublicKey) :
     QueryImpl (SignSpec N) (StateT (GameState N) (OracleComp (GameSpec N))) :=
-  fun request => StateT.mk fun g =>
+  ⟨fun request => StateT.mk fun g =>
     let reused' := if g.leafUsed request.1 request.2.leafIndex then request.1 :: g.reused else g.reused
     match g.answer request with
     | some answer => pure (answer, { g with reused := reused' })
@@ -199,7 +200,7 @@ def signHandler (pk : Fin N → PublicKey) :
           signed := g.signed ++ [(request, found.map Prod.fst)],
           reused := reused',
           opened := g.opened ++ (found.map fun s => (request.1, request.2.leafIndex, s.2)).toList })) <$>
-        signVia (pk request.1) request.1 request.2.leafIndex request.2.message
+        signVia (pk request.1) request.1 request.2.leafIndex request.2.message⟩
 
 /-- Verification of a forgery under a public key. -/
 def verifyProg (pk : PublicKey) (f : Forgery) : OracleComp SchemeHashSpec Bool :=
@@ -231,7 +232,8 @@ instance (out : Outcome N) : Decidable (Won out) :=
 /-! ## The real secret-key implementation and `seededGame` -/
 
 /-- Answer `GameSpec N` with the real secret keys `sk` through `uHash`. -/
-def realImpl (sk : Fin N → SecretKey) : QueryImpl (GameSpec N) (OracleComp UWorld)
+def realImpl (sk : Fin N → SecretKey) : QueryImpl (GameSpec N) (OracleComp UWorld) where
+  toFun
   | .inl t => liftM (UWorld.query t)
   | .inr (.inl (u, e, m)) =>
     simulateQ uHash
@@ -242,8 +244,8 @@ def realImpl (sk : Fin N → SecretKey) : QueryImpl (GameSpec N) (OracleComp UWo
 theorem simulateQ_realImpl_liftWorld {α : Type} (sk : Fin N → SecretKey)
     (x : OracleComp UWorld α) : simulateQ (realImpl sk) (liftWorld x) = x := by
   rw [simulateQ_liftWorld]
-  have h : (fun t => realImpl sk (.inl t)) = QueryImpl.id' UWorld :=
-    funext fun t => (QueryImpl.id'_apply t).symm
+  have h : ⟨fun t => realImpl sk (.inl t)⟩ = QueryImpl.id' UWorld :=
+    QueryImpl.ext fun t => (QueryImpl.id'_apply t).symm
   rw [h]
   exact simulateQ_id' x
 

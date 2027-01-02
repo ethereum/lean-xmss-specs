@@ -385,7 +385,7 @@ theorem otsScan_lazy_succ (P : PublicParameter) (root : Digest) (e : LeafIndex) 
             (otsScan (m := OracleComp SchemeHashSpec) P root e m base attempts (offset + 1))))).run r.2 := by
   conv_lhs => unfold otsScan
   rw [simulateQ_liftWorld, simulateQ_bind, simulateQ_bind, StateT.run_bind]
-  have h1 : (simulateQ (fun t => gameLazy (N := N) (.inl t)) (simulateQ uHash
+  have h1 : (simulateQ ⟨fun t => gameLazy (N := N) (.inl t)⟩ (simulateQ uHash
       (messageDigestWithHash (m := OracleComp SchemeHashSpec) P root e m
         (base + BitVec.ofNat digestBits offset)))).run z =
       (fun r : Rng × SimState N => (truncateHash r.1.1, r.2)) <$>
@@ -393,14 +393,14 @@ theorem otsScan_lazy_succ (P : PublicParameter) (root : Digest) (e : LeafIndex) 
           P root m e))).run z := by
     unfold messageDigestWithHash oracleHashWithHash
     rw [simulateQ_bind, simulateQ_bind, StateT.run_bind]
-    have hq : simulateQ (fun t => gameLazy (N := N) (.inl t)) (simulateQ uHash
+    have hq : simulateQ ⟨fun t => gameLazy (N := N) (.inl t)⟩ (simulateQ uHash
         (liftM (SchemeHashSpec.query (.inl (digestInput (base + BitVec.ofNat digestBits offset)
           P root m e))))) =
         (fun o : Rng => o.1) <$> lazyHash (builder N).graph
           (.inl (digestInput (base + BitVec.ofNat digestBits offset) P root m e)) := by
       rw [simulateQ_spec_query]; unfold uHash
       rw [simulateQ_map, simulateQ_spec_query, gameLazy_hash]; rfl
-    change ((simulateQ (fun t => gameLazy (N := N) (.inl t)) (simulateQ uHash
+    change ((simulateQ ⟨fun t => gameLazy (N := N) (.inl t)⟩ (simulateQ uHash
         (liftM (SchemeHashSpec.query (.inl (digestInput (base + BitVec.ofNat digestBits offset)
           P root m e)))))).run z >>= _) = _
     rw [hq, StateT.run_map]

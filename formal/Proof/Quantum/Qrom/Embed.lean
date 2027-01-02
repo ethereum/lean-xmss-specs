@@ -102,7 +102,8 @@ theorem isChargeBound_liftH_iff (κ : SpongePort → ℕ) (x : QuantumComp L (qr
 /-- The lifted program makes as many calls as the program. -/
 theorem isTotalQueryBound_liftH_iff (x : QuantumComp L (qromSpec D Y) W A) (n : ℕ) :
     (liftH x).IsTotalQueryBound n ↔ x.IsTotalQueryBound n := by
-  unfold QuantumComp.IsTotalQueryBound IFreeM.IsChargeBound liftH IFreeM.mapLens
+  unfold QuantumComp.IsTotalQueryBound QuantumComp.IsQueryChargeBound IFreeM.IsChargeBound liftH
+    IFreeM.mapLens
   refine (IFreeM.isRollBound_reindex_iff (hLens D Y).toReindexing (fun _ value ↦ value)
     (fun _ c ↦ by cases c <;> exact fun answer ↦ ⟨answer, rfl⟩) x n).trans ?_
   exact IFreeM.isRollBound_congr (fun _ c _ ↦ by cases c <;> rfl)

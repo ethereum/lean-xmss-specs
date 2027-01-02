@@ -268,18 +268,20 @@ info: def leanXMSS.Model.lazyRandomPermutation : {S : Type} →
     [Fintype S] →
       [SampleableType S] →
         QueryImpl (leanXMSS.Model.permutationOracleSpec S) (StateT (leanXMSS.Model.PermutationEdges S) ProbComp) :=
-fun {S} [DecidableEq S] [Fintype S] [SampleableType S] x =>
-  match x with
-  | leanXMSS.Model.PermutationQuery.forward x =>
-    StateT.mk fun E =>
-      match leanXMSS.Model.forwardLookup E x with
-      | some y => pure (y, E)
-      | none => (fun y => (y, (x, y) :: E)) <$> leanXMSS.Model.uniformAvoiding (List.map Prod.snd E)
-  | leanXMSS.Model.PermutationQuery.inverse y =>
-    StateT.mk fun E =>
-      match leanXMSS.Model.inverseLookup E y with
-      | some x => pure (x, E)
-      | none => (fun x => (x, (x, y) :: E)) <$> leanXMSS.Model.uniformAvoiding (List.map Prod.fst E)
+fun {S} [DecidableEq S] [Fintype S] [SampleableType S] =>
+  {
+    toFun := fun x =>
+      match x with
+      | leanXMSS.Model.PermutationQuery.forward x =>
+        StateT.mk fun E =>
+          match leanXMSS.Model.forwardLookup E x with
+          | some y => pure (y, E)
+          | none => (fun y => (y, (x, y) :: E)) <$> leanXMSS.Model.uniformAvoiding (List.map Prod.snd E)
+      | leanXMSS.Model.PermutationQuery.inverse y =>
+        StateT.mk fun E =>
+          match leanXMSS.Model.inverseLookup E y with
+          | some x => pure (x, E)
+          | none => (fun x => (x, (x, y) :: E)) <$> leanXMSS.Model.uniformAvoiding (List.map Prod.fst E) }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.lazyRandomPermutation
@@ -313,10 +315,11 @@ fun x => liftM (OracleSpec.query (Sum.inr (leanXMSS.Model.PermutationQuery.forwa
 /--
 info: def leanXMSS.Model.lazyRandomPermutationOracles : QueryImpl leanXMSS.Model.RandomPermutationOracles
   (StateT (leanXMSS.Model.PermutationEdges leanXMSS.Model.KeccakState) ProbComp) :=
-fun x =>
-  match x with
-  | Sum.inl n => liftM (liftM (OracleSpec.query n))
-  | Sum.inr q => leanXMSS.Model.lazyRandomPermutation q
+{
+  toFun := fun x =>
+    match x with
+    | Sum.inl n => liftM (liftM (OracleSpec.query n))
+    | Sum.inr q => leanXMSS.Model.lazyRandomPermutation q }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.lazyRandomPermutationOracles
@@ -332,11 +335,13 @@ fun {α} game => (simulateQ leanXMSS.Model.lazyRandomPermutationOracles game).ru
 /--
 info: def leanXMSS.Model.permutationImpl : Equiv.Perm leanXMSS.Model.KeccakState →
   QueryImpl leanXMSS.Model.RandomPermutationOracles ProbComp :=
-fun σ x =>
-  match x with
-  | Sum.inl n => liftM (liftM (OracleSpec.query n))
-  | Sum.inr (leanXMSS.Model.PermutationQuery.forward x) => pure (σ x)
-  | Sum.inr (leanXMSS.Model.PermutationQuery.inverse y) => pure ((Equiv.symm σ) y)
+fun σ =>
+  {
+    toFun := fun x =>
+      match x with
+      | Sum.inl n => liftM (liftM (OracleSpec.query n))
+      | Sum.inr (leanXMSS.Model.PermutationQuery.forward x) => pure (σ x)
+      | Sum.inr (leanXMSS.Model.PermutationQuery.inverse y) => pure ((Equiv.symm σ) y) }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.permutationImpl
@@ -489,26 +494,29 @@ info: def leanXMSS.Model.countedOracles : {Seed PublicKey SecretKey Index Messag
           (StateT
             ((leanXMSS.Model.SigningOracle numUsers Index Message Signature).QueryLog × leanXMSS.Model.QueryCounts)
             (OracleComp leanXMSS.Model.RandomPermutationOracles)) :=
-fun {Seed PublicKey SecretKey Index Message Signature} {numUsers} scheme secretKeys x =>
-  match x with
-  | Sum.inl t => do
-    modify fun state =>
-        (state.1,
-          state.2 +
-            leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.direct (leanXMSS.Model.permutationCallCost t))
-    liftM (OracleSpec.query t)
-  | Sum.inr (user, index, message) => do
-    let __x ←
-      liftM
-          (leanXMSS.Model.withQueryCost leanXMSS.Model.permutationCallCost
-            (scheme.sign (secretKeys user) index message))
-    match __x with
-      | (answer, calls) => do
+fun {Seed PublicKey SecretKey Index Message Signature} {numUsers} scheme secretKeys =>
+  {
+    toFun := fun x =>
+      match x with
+      | Sum.inl t => do
         modify fun state =>
-            (state.1 ++ [⟨(user, index, message), answer⟩],
-              state.2 + leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.signingRequests 1 +
-                leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.signer calls)
-        pure answer
+            (state.1,
+              state.2 +
+                leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.direct
+                  (leanXMSS.Model.permutationCallCost t))
+        liftM (OracleSpec.query t)
+      | Sum.inr (user, index, message) => do
+        let __x ←
+          liftM
+              (leanXMSS.Model.withQueryCost leanXMSS.Model.permutationCallCost
+                (scheme.sign (secretKeys user) index message))
+        match __x with
+          | (answer, calls) => do
+            modify fun state =>
+                (state.1 ++ [⟨(user, index, message), answer⟩],
+                  state.2 + leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.signingRequests 1 +
+                    leanXMSS.Model.QueryCounts.single leanXMSS.Model.QueryKind.signer calls)
+            pure answer }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.countedOracles
@@ -626,13 +634,15 @@ info: def leanXMSS.Model.signingOracles : {Seed PublicKey SecretKey Index Messag
       QueryImpl (leanXMSS.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature)
         (StateT (OracleSpec.ofFn fun x => Option Signature).QueryLog
           (OracleComp leanXMSS.Model.RandomPermutationOracles)) :=
-fun {Seed PublicKey SecretKey Index Message Signature} scheme secretKey x =>
-  match x with
-  | Sum.inl t => liftM (OracleSpec.query t)
-  | Sum.inr request => do
-    let answer ← liftM (scheme.sign secretKey request.1 request.2)
-    modify fun log => log ++ [⟨request, answer⟩]
-    pure answer
+fun {Seed PublicKey SecretKey Index Message Signature} scheme secretKey =>
+  {
+    toFun := fun x =>
+      match x with
+      | Sum.inl t => liftM (OracleSpec.query t)
+      | Sum.inr request => do
+        let answer ← liftM (scheme.sign secretKey request.1 request.2)
+        modify fun log => log ++ [⟨request, answer⟩]
+        pure answer }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanXMSS.Model.signingOracles

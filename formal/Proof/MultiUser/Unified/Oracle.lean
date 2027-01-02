@@ -49,12 +49,12 @@ def callAnswer : (call : SchemeHashSpec.Domain) → Rng → SchemeHashSpec.Range
 
 /-- The scheme's hash calls in the unified world: one query of the unified oracle at the call's
 input. -/
-def uHash : QueryImpl SchemeHashSpec (OracleComp UWorld) := fun call =>
-  callAnswer call <$> (liftM ((UWorld).query (.inr (callInput call))) : OracleComp UWorld Rng)
+def uHash : QueryImpl SchemeHashSpec (OracleComp UWorld) := ⟨fun call =>
+  callAnswer call <$> (liftM ((UWorld).query (.inr (callInput call))) : OracleComp UWorld Rng)⟩
 
 /-- The scheme's hash calls answered by a function `H` of the unified oracle. -/
-def hImpl (H : HashFun) : QueryImpl SchemeHashSpec Id := fun call =>
-  callAnswer call (H (callInput call))
+def hImpl (H : HashFun) : QueryImpl SchemeHashSpec Id := ⟨fun call =>
+  callAnswer call (H (callInput call))⟩
 
 /-- The value of a scheme algorithm when the unified oracle is the function `H`. -/
 def evalH {α : Type} (H : HashFun) (oa : OracleComp SchemeHashSpec α) : α :=

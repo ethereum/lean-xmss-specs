@@ -131,7 +131,7 @@ variable (X Y) in
 /-- Classical reads of the random oracle on a held register `B`: the query `t` is the basis call
 at `(t, 0)`, reporting the answer register. -/
 noncomputable def qromReadImpl (B : QReg) : QueryImpl (X →ₒ Y) (QComp (qromSpec X Y) B B) :=
-  fun t ↦ QComp.callBasis (spec := qromSpec X Y) () B (t, 0) fun o _ ↦ o.2
+  ⟨fun t ↦ QComp.callBasis (spec := qromSpec X Y) () B (t, 0) fun o _ ↦ o.2⟩
 
 variable (X Y) in
 /-- The purified random oracle as an emulated oracle: the register holds the function, started

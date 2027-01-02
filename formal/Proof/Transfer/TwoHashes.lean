@@ -40,7 +40,8 @@ variable {R₁ R₂ K Seed PK SK Req Resp F : Type}
 /-- The two hashes over `π`: the Keccak-256 digest read through `e₁`; SHAKE256 read to the `len k`
 bytes of the call's kind `k`, these bytes read through `rd k`. -/
 def twoHashOverPermutation (e₁ : DigestBytes ≃ R₁) (len : K → ℕ) (rd : K → List UInt8 → R₂) :
-    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp RandomPermutationOracles)
+    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp RandomPermutationOracles) where
+  toFun
   | .inl m => e₁ <$> keccak256OverPermutation m
   | .inr (m, k) => (fun bytes ↦ rd k bytes.toList) <$> shake256OverPermutation m (len k)
 

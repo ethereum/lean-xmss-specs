@@ -185,21 +185,22 @@ theorem signFails_fixed (σ : Equiv.Perm KeccakState)
 /-- An adversary without a signing oracle as one that does not use it. -/
 def embedImpl : QueryImpl RandomPermutationOracles
     (OracleComp (RandomPermutationOracles + (Unit →ₒ Unit))) :=
-  fun t ↦ liftM ((RandomPermutationOracles + (Unit →ₒ Unit)).query (.inl t))
+  ⟨fun t ↦ liftM ((RandomPermutationOracles + (Unit →ₒ Unit)).query (.inl t))⟩
 
 theorem run_embed {α : Type} (sign : Unit → OracleComp RandomPermutationOracles Unit)
     (A : OracleComp RandomPermutationOracles α) :
     (simulateQ (QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (Unit →ₒ Unit)) (OracleComp RandomPermutationOracles)) +
-      QueryImpl.withLogging sign) (simulateQ embedImpl A)).run = (fun a ↦ (a, [])) <$> A := by
+      QueryImpl.withLogging ⟨sign⟩) (simulateQ embedImpl A)).run = (fun a ↦ (a, [])) <$> A := by
   induction A using OracleComp.inductionOn with
   | pure a => simp
   | query_bind t k ih =>
     rw [simulateQ_bind, simulateQ_spec_query, simulateQ_bind]
-    simp only [embedImpl, simulateQ_spec_query, WriterT.run_bind', ih]
+    simp only [embedImpl] at ih ⊢
+    simp only [simulateQ_spec_query, WriterT.run_bind', ih]
     have h : ((QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (Unit →ₒ Unit)) (OracleComp RandomPermutationOracles)) +
-          QueryImpl.withLogging sign) (Sum.inl t)).run =
+          QueryImpl.withLogging ⟨sign⟩) (Sum.inl t)).run =
         (fun u ↦ (u, (∅ : QueryLog (Unit →ₒ Unit)))) <$>
           (liftM (RandomPermutationOracles.query t) : OracleComp RandomPermutationOracles _) := rfl
     rw [h, bind_map_left, map_bind]

@@ -22,7 +22,8 @@ namespace leanXMSS.Spec
 open Model
 
 /-- The model's oracles in `Id` under a permutation: `π` and `π⁻¹` its values, a coin `0`. -/
-def fixedImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles Id
+def fixedImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles Id where
+  toFun
   | .inl n => pure (0 : Fin (n + 1))
   | .inr (.forward x) => pure (σ x)
   | .inr (.inverse y) => pure (σ.symm y)

@@ -102,7 +102,9 @@ theorem search_none_cached (P root : Bytes) (e : ℕ) (m : Bytes) (R0 : ℕ) :
   | zero => intro _ _ _ _ _ j hj; exact absurd hj (Nat.not_lt_zero _)
   | succ a ih =>
     intro c₀ σ o ho hnone j hj
-    rw [Gen.randomizerTries, digits_khH, bind_assoc, roRun_bind, roRun_khH, mem_support_bind_iff] at ho
+    rw [Gen.randomizerTries] at ho
+    dsimp only at ho
+    rw [digits_khH, bind_assoc, roRun_bind, roRun_khH, mem_support_bind_iff] at ho
     obtain ⟨w, hw, ho⟩ := ho
     rw [support_map] at hw
     obtain ⟨z, hz, rfl⟩ := hw
@@ -210,7 +212,8 @@ noncomputable abbrev failOver (b : Fin (H + 1)) :=
 /-! ### Hash calls from permutation calls -/
 
 /-- The two hashes, SHAKE256's answer cut to the call's length. -/
-noncomputable def cutImpl : QueryImpl Hashes (OracleComp Hashes)
+noncomputable def cutImpl : QueryImpl Hashes (OracleComp Hashes) where
+  toFun
   | .inl d => liftM (Hashes.query (.inl d))
   | .inr (d, k) => xofPrefix k <$> (liftM (Hashes.query (.inr (d, k))) : OracleComp Hashes XofOutput)
 
@@ -234,7 +237,7 @@ theorem xofPrefix_xofPrefix (k : XofRead) (u : XofOutput) :
   rw [xofPrefix_toNat, xofPrefix_toNat, Nat.mod_mod]
 
 theorem overPi_cutImpl : overPi ∘ₛ cutImpl = overPi := by
-  funext t
+  refine QueryImpl.ext fun t ↦ ?_
   rcases t with d | ⟨d, k⟩
   · simp only [QueryImpl.apply_compose, cutImpl, simulateQ_spec_query]
   · simp only [QueryImpl.apply_compose, cutImpl, simulateQ_map, simulateQ_spec_query,
@@ -243,7 +246,7 @@ theorem overPi_cutImpl : overPi ∘ₛ cutImpl = overPi := by
     exact xofPrefix_xofReading (by rw [Vector.length_toList]; rfl)
 
 theorem hashW_cutImpl : hashW (R₁ := HashOutput) xofPrefix ∘ₛ cutImpl = hashW xofPrefix := by
-  funext t
+  refine QueryImpl.ext fun t ↦ ?_
   rcases t with d | ⟨d, k⟩
   · simp only [QueryImpl.apply_compose, cutImpl, simulateQ_spec_query]
   · simp only [QueryImpl.apply_compose, cutImpl, simulateQ_map, simulateQ_spec_query, hashW,

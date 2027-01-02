@@ -77,7 +77,8 @@ end Coupling
 
 abbrev ASpec (N : ℕ) := SWorld + SignSpec N
 
-def splitAdv : QueryImpl (ASpec N) (OracleComp (UWorld + SignSpec N))
+def splitAdv : QueryImpl (ASpec N) (OracleComp (UWorld + SignSpec N)) where
+  toFun
   | .inl (.inl n) => liftM ((UWorld + SignSpec N).query (.inl (.inl n)))
   | .inl (.inr (.inl x)) =>
     Prod.fst <$> (liftM ((UWorld + SignSpec N).query (.inl (.inr (.inl x)))) :
@@ -126,7 +127,7 @@ noncomputable def modelOracles (sk : Fin N → SecretKey) :
 
 def gameOracles (qH : ℕ) (pk : Fin N → PublicKey) :
     QueryImpl (ASpec N) (StateT (GameState N) (OracleComp (GameSpec N))) :=
-  fun t => simulateQ (worldHandler (N := N) qH + signHandler pk) (splitAdv t)
+  ⟨fun t => simulateQ (worldHandler (N := N) qH + signHandler pk) (splitAdv t)⟩
 
 theorem simulateQ_gameOracles {α : Type} (qH : ℕ) (pk : Fin N → PublicKey)
     (oa : OracleComp (ASpec N) α) :
@@ -225,7 +226,7 @@ theorem simulateQ_realImpl_signVia (sk : Fin N → SecretKey) (u : Fin N) (e : L
   split
   · simp
   simp only [simulateQ_bind, map_bind, askBase, askTail,
-    simulateQ_spec_query, realImpl, simulateQ_realImpl_liftWorld, pkOfSecret]
+    simulateQ_spec_query, simulateQ_realImpl_liftWorld, pkOfSecret]
   refine bind_congr fun base => ?_
   refine bind_congr fun found => ?_
   rcases found with _ | ⟨r, w⟩

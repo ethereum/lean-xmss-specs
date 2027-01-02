@@ -5,7 +5,7 @@ defaultTargets = ["leanXMSS", "Tests"]
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "f1e63c780de398fb62206dd5890f27e1ad64e0e6"
+rev = "72d5a06854a24492ca40b65f7c91b65c7023057a"
 
 # `leanXMSS.lean` imports every module; `AxiomsCheck.lean` checks their axioms and
 # `StatementsCheck.lean` the headline statements, the security definitions and the scheme's parameters.

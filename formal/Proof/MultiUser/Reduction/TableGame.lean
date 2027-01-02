@@ -146,7 +146,8 @@ def revealTail (u : Fin N) (e : LeafIndex) (w : Encoding) : KeyProg N SigTail :=
     revealPart (pathPart u e l).1 (pathPart u e l).2
   return (vals, path)
 
-def keysImpl : QueryImpl (GameSpec N) (KeyProg N)
+def keysImpl : QueryImpl (GameSpec N) (KeyProg N) where
+  toFun
   | .inl t => liftM ((SimSpec N).query (.inl t))
   | .inr (.inl (u, e, m)) => revealBase u e m
   | .inr (.inr (u, e, w)) => revealTail u e w
@@ -781,7 +782,8 @@ noncomputable def tableGame (qH : ℕ) (A : Main N) :
 /-- The unified-oracle world when the input of every node is answered by its label in the table,
 every other input lazily. -/
 noncomputable def labelledImpl (T : Table N) :
-    QueryImpl UWorld (StateT (Eager.Cache D Rng) ProbComp)
+    QueryImpl UWorld (StateT (Eager.Cache D Rng) ProbComp) where
+  toFun
   | .inl n => Eager.sampleStep n
   | .inr x => @dite _ (∃ b, build T b = x) (Classical.propDecidable _)
     (fun h => pure (label T h.choose)) fun _ => Eager.hashStep x
@@ -800,7 +802,7 @@ theorem simulateQ_keysImpl {T : Table N} (hT : Good T) {α : Type} (X : OracleCo
     simulateQ (refImpl (builder N).graph T) (simulateQ keysImpl X) =
       simulateQ (labelledImpl T) (simulateQ (realImpl fun u => tableSecretKey T u) X) := by
   rw [simulateQ_comp, simulateQ_comp]
-  refine congrArg (fun h => simulateQ h X) (funext fun t => ?_)
+  refine congrArg (fun h => simulateQ h X) (QueryImpl.ext fun t => ?_)
   rcases t with (n | x) | ⟨u, e, msg⟩ | ⟨u, e, w⟩
   · exact (simulateQ_spec_query _ _).trans
       (simulateQ_spec_query (labelledImpl T) (.inl n)).symm

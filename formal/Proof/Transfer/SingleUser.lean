@@ -38,7 +38,8 @@ noncomputable def countedOracles
     (secretKey : SecretKey) :
     QueryImpl (RandomPermutationOracles + SigningOracle Index Message Signature)
       (StateT (QueryLog (SigningOracle Index Message Signature) × QueryCounts)
-        (OracleComp RandomPermutationOracles))
+        (OracleComp RandomPermutationOracles)) where
+  toFun
   -- a coin, or a call of `π` or `π⁻¹`
   | .inl t => do
       -- count the call as `direct` (a coin costs nothing)

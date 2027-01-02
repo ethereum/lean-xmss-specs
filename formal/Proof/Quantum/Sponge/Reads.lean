@@ -236,7 +236,8 @@ variable (X Z) in
 /-- Classical reads of `h`, `k` and `k'` on a held register `B`: a query is the basis call of its
 port at `(point, 0)`, reporting the answer register. -/
 noncomputable def spongeReadImpl (B : QReg) :
-    QueryImpl (spongeOSpec X Z) (QComp (spongeSpec X Z) B B)
+    QueryImpl (spongeOSpec X Z) (QComp (spongeSpec X Z) B B) where
+  toFun
   | .h z => QComp.callBasis (spec := spongeSpec X Z) .h B (z, (0 : X)) fun o _ ↦ o.2
   | .k x => QComp.callBasis (spec := spongeSpec X Z) .k B (x, (0 : Z)) fun o _ ↦ o.2
   | .k' x => QComp.callBasis (spec := spongeSpec X Z) .k' B (x, (0 : Z)) fun o _ ↦ o.2

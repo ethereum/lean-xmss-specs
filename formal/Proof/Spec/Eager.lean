@@ -296,7 +296,7 @@ theorem prEvent_run'_lazy_mul_card_extensions {α : Type}
           rw [← extensions_cons]
           exact ih y _
       · simp only [pure_bind]
-        rw [ih y E]
+        refine (ih y E).trans ?_
         refine Finset.sum_congr rfl fun σ hσ ↦ ?_
         have hxy : σ x = y := mem_extensions.mp hσ _ (mem_of_forwardLookup_eq_some hE)
         rw [hxy]
@@ -321,7 +321,7 @@ theorem prEvent_run'_lazy_mul_card_extensions {α : Type}
           rw [← extensions_cons_symm]
           exact ih x _
       · simp only [pure_bind]
-        rw [ih x E]
+        refine (ih x E).trans ?_
         refine Finset.sum_congr rfl fun σ hσ ↦ ?_
         have hxy : σ x = y := mem_extensions.mp hσ _ (mem_of_inverseLookup_eq_some hE)
         have hyx : σ.symm y = x := by rw [← hxy, Equiv.symm_apply_apply]

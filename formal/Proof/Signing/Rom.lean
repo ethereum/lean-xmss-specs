@@ -546,7 +546,9 @@ theorem search_rom (P root : Bytes) (e : ℕ) (m : Bytes) (R0 : ℕ) :
     exact prEvent_le_one _
   | a + 1, c₀, σ, n + 1, hn, ha, hfresh => by
     have hσ : σ (.inl (dIn P root e m R0 c₀)) = none := hfresh c₀ le_rfl (by omega)
-    rw [randomizerTries, digits_khH, bind_assoc, roRun_bind, roRun_khH, roStep_of_none hσ,
+    rw [randomizerTries]
+    dsimp only
+    rw [digits_khH, bind_assoc, roRun_bind, roRun_khH, roStep_of_none hσ,
       bind_map_left, bind_assoc]
     simp only [pure_bind]
     rw [prEvent_bind_eq_tsum, pow_succ', ← tsum_uniform_ite]

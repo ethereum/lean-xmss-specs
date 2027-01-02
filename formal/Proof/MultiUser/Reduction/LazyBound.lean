@@ -43,7 +43,7 @@ variable {N : ℕ}
 
 /-- `GameSpec N` answered by `lazySim (builder N).graph` via `keysImpl`. -/
 noncomputable def gameLazy : QueryImpl (GameSpec N) (StateT (SimState N) ProbComp) :=
-  fun t => simulateQ (lazySim (builder N).graph) (keysImpl t)
+  ⟨fun t => simulateQ (lazySim (builder N).graph) (keysImpl t)⟩
 
 theorem simulateQ_gameLazy {α : Type} (X : OracleComp (GameSpec N) α) :
     simulateQ (lazySim (builder N).graph) (simulateQ keysImpl X) = simulateQ (gameLazy (N := N)) X := by
@@ -1239,7 +1239,7 @@ theorem lazy_otsScan_step {pk : Fin N → PublicKey} (u : Fin N) (e : LeafIndex)
     obtain ⟨⟨y, z1'⟩, hy, hpure⟩ := h1
     simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hpure
     obtain ⟨_, rfl⟩ := Prod.mk.inj hpure
-    have hq : simulateQ (fun t => gameLazy (N := N) (.inl t)) (simulateQ uHash
+    have hq : simulateQ ⟨fun t => gameLazy (N := N) (.inl t)⟩ (simulateQ uHash
         (liftM (SchemeHashSpec.query (.inl (digestInput (base + BitVec.ofNat digestBits offset)
           (pk u).parameter (pk u).root m e))))) =
         (fun o : Rng => o.1) <$> lazyHash (builder N).graph
@@ -1247,7 +1247,7 @@ theorem lazy_otsScan_step {pk : Fin N → PublicKey} (u : Fin N) (e : LeafIndex)
       rw [simulateQ_spec_query]; unfold uHash
       rw [simulateQ_map, simulateQ_spec_query, gameLazy_hash]
       rfl
-    change (y, z1) ∈ support ((simulateQ (fun t => gameLazy (N := N) (.inl t))
+    change (y, z1) ∈ support ((simulateQ ⟨fun t => gameLazy (N := N) (.inl t)⟩
       (simulateQ uHash (liftM (SchemeHashSpec.query (.inl (digestInput
         (base + BitVec.ofNat digestBits offset) (pk u).parameter (pk u).root m e)))))).run z) at hy
     rw [hq, StateT.run_map, support_map] at hy

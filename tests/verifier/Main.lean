@@ -13,7 +13,8 @@ def recordBlock {m : Type → Type} [Monad m] [MonadState Trace m]
   modify (·.push x)
   return Keccak.keccakF1600 x
 
-def logged : QueryImpl RandomPermutationOracles (StateT Trace (Except String))
+def logged : QueryImpl RandomPermutationOracles (StateT Trace (Except String)) where
+  toFun
   | .inl _ => throw "unexpected random draw during verification"
   | .inr (.forward x) => recordBlock x
   | .inr (.inverse _) => throw "unexpected inverse permutation during verification"

@@ -33,7 +33,8 @@ abbrev SWorld := Transfer.World HashOutput XofOutput
 /-- The queries of the two-oracle world answered with the unified oracle: samples as they are, a
 Keccak-256 query by the first component of the answer at `.inl x`, a SHAKE256 query by the second
 component of the answer at `.inr x`. -/
-def splitImpl : QueryImpl SWorld (OracleComp UWorld)
+def splitImpl : QueryImpl SWorld (OracleComp UWorld) where
+  toFun
   | .inl n => liftM (UWorld.query (.inl n))
   | .inr (.inl x) => Prod.fst <$> (liftM (UWorld.query (.inr (.inl x))) : OracleComp UWorld Rng)
   | .inr (.inr x) => Prod.snd <$> (liftM (UWorld.query (.inr (.inr x))) : OracleComp UWorld Rng)
@@ -146,7 +147,7 @@ theorem romImpl_evalDistEq_unified (oa : OracleComp SWorld α) :
 theorem simulateQ_splitImpl_hashW (X : OracleComp SchemeHashSpec α) :
     simulateQ splitImpl (simulateQ (hashW xofPrefix) X) = simulateQ uHash X := by
   rw [simulateQ_comp]
-  refine congrArg (fun h => simulateQ h X) (funext fun t => ?_)
+  refine congrArg (fun h => simulateQ h X) (QueryImpl.ext fun t => ?_)
   rcases t with x | ⟨x, read⟩
   · exact simulateQ_spec_query _ _
   · change simulateQ splitImpl (xofPrefix read <$> liftM _) = _
