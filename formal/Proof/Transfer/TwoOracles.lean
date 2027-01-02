@@ -428,7 +428,8 @@ theorem xofJoin_symm_getElem (R : XofReading W₂ K r nb n₂) (s : W₂)
 variable (j : Vector UInt8 r ≃ A × B) (R : XofReading W₂ K r nb n₂)
 
 /-- A game read in the block model: an honest call reads the `A` part or first bytes of blocks. -/
-def mixedToWide : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r))
+def mixedToWide : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r)) where
+  toFun
   | .inl n => liftM ((unifSpec + WideSpec X Y r).query (.inl n))
   | .inr (.inl (.inl x)) =>
       (fun w : Vector UInt8 r ↦ (j w).1) <$> hq (hs := WideSpec X Y r) (.inl x)
@@ -449,13 +450,14 @@ def allBlocks (nb : ℕ) : (MixedSpec X Y A W₂ K r).Domain →
 
 /-- `mixedToWide`, every query asking `allBlocks` first. -/
 def mixedToWideAll : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r)) :=
-  fun t ↦ allBlocks nb t >>= fun _ ↦ mixedToWide j R t
+  ⟨fun t ↦ allBlocks nb t >>= fun _ ↦ mixedToWide j R t⟩
 
 /-- A game read in the five-oracle model: a block is made of the first oracle and the `B` parts, or
 of the second and the tails. With `dummy`, an honest call also asks its private oracle, unused. -/
 noncomputable def mixedToFive (dummy : Bool) :
     QueryImpl (MixedSpec X Y A W₂ K r)
-      (OracleComp (unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂)))
+      (OracleComp (unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂))) where
+  toFun
   | .inl n => liftM ((unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂)).query (.inl n))
   | .inr (.inl (.inl x)) =>
       hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inl (.inl x)) >>= fun a ↦
@@ -490,7 +492,8 @@ noncomputable def privStep {tl : ℕ} (t : (PrivSpec X Y B r tl).Domain)
 answer completed by a `B` part or a tail from the table in the state, or a block of the table. -/
 noncomputable def mixedToNarrow :
     QueryImpl (MixedSpec X Y A W₂ K r)
-      (StateT (Priv X Y B r nb n₂) (OracleComp (unifSpec + NarrowSpec X Y A W₂)))
+      (StateT (Priv X Y B r nb n₂) (OracleComp (unifSpec + NarrowSpec X Y A W₂))) where
+  toFun
   | .inl n => StateT.mk fun c ↦
       (·, c) <$> liftM ((unifSpec + NarrowSpec X Y A W₂).query (.inl n))
   | .inr (.inl (.inl x)) => StateT.mk fun c ↦

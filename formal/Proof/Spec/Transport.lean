@@ -49,7 +49,8 @@ variable {Req Resp Req' Resp' : Type}
 are, a signing request decoded and its answer encoded. -/
 def translate (request : Req' → Req) (response : Resp → Resp') :
     QueryImpl (RandomPermutationOracles + (Req' →ₒ Resp'))
-      (OracleComp (RandomPermutationOracles + (Req →ₒ Resp)))
+      (OracleComp (RandomPermutationOracles + (Req →ₒ Resp))) where
+  toFun
   | .inl t => liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl t))
   | .inr m => response <$> liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inr (request m)))
 

@@ -30,7 +30,8 @@ variable {Dg E C Msg : Type}
 /-! ## Games with an honest part and an adversary -/
 
 def hEmbed : QueryImpl (unifSpec + roSpec Msg (List Dg))
-    (OracleComp (dSpec Msg Dg (SpState Dg E C)))
+    (OracleComp (dSpec Msg Dg (SpState Dg E C))) where
+  toFun
   | .inl n => liftM ((dSpec Msg Dg (SpState Dg E C)).query (.inl n))
   | .inr m => liftM ((dSpec Msg Dg (SpState Dg E C)).query (.inr (.inl m)))
 
@@ -41,7 +42,8 @@ def liftH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (List Dg)) α) :
 
 /-- The honest parts' hash in the random oracle model: `roOuts` at every hash query. -/
 noncomputable def outsImpl : QueryImpl (unifSpec + roSpec Msg (List Dg))
-    (OracleComp (unifSpec + roSpec Msg Dg))
+    (OracleComp (unifSpec + roSpec Msg Dg)) where
+  toFun
   | .inl n => liftM ((unifSpec + roSpec Msg Dg).query (.inl n))
   | .inr m => roOuts P m
 
@@ -61,13 +63,14 @@ theorem run_idealImpl_liftH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (
     rcases t with n | m
     · simp only [hEmbed, outsImpl, simulateQ_query, OracleQuery.input_query,
         OracleQuery.cont_query, id_map, idealImpl, StateT.run_monadLift, monadLift_self,
-        bind_assoc, pure_bind, ih]
+        bind_assoc, pure_bind]
       simp [map_eq_bind_pure_comp]
-      rfl
+      exact bind_congr fun u ↦ (ih u σ).trans (map_eq_bind_pure_comp _ _ _)
     · simp only [hEmbed, outsImpl, simulateQ_query, OracleQuery.input_query,
         OracleQuery.cont_query, id_map, idealImpl, StateT.run_monadLift, monadLift_self,
-        bind_assoc, pure_bind, ih]
+        bind_assoc, pure_bind]
       simp [map_eq_bind_pure_comp]
+      exact bind_congr fun u ↦ (ih u σ).trans (map_eq_bind_pure_comp _ _ _)
 
 /-- The ROM adversary of an RPM adversary `A`: its permutation queries go to the simulator. -/
 noncomputable def advS {α : Type} (A : OracleComp (dSpec Msg Dg (SpState Dg E C)) α) :
@@ -128,7 +131,8 @@ variable {ι' : Type} [DecidableEq ι'] {hs : OracleSpec.{0, 0} ι'}
 /-- `base` with its permutation queries answered by `sim` and logged with their answers. -/
 noncomputable def logImpl : QueryImpl (dSpec Msg Dg (SpState Dg E C))
     (StateT (SimState Dg E C × List (PermutationQuery (SpState Dg E C) × SpState Dg E C))
-      (OracleComp (unifSpec + hs)))
+      (OracleComp (unifSpec + hs))) where
+  toFun
   | .inr (.inr q) => StateT.mk fun s ↦
       (fun z ↦ (z.1, (z.2, s.2 ++ [(q, z.1)]))) <$> (sim q).run s.1
   | t => StateT.mk fun s ↦ (fun z ↦ (z.1, (z.2, s.2))) <$> (base t).run s.1
@@ -157,7 +161,7 @@ theorem logImpl_state_eq_replay
     (D : OracleComp (dSpec Msg Dg (SpState Dg E C)) α) {z}
     (hz : z ∈ support ((simulateQ (logImpl sim base) D).run (SimState.init iv, []))) :
     z.2.1 = replay iv z.2.2 := by
-  refine simulateQ_run_preserves_inv_of_query (spec' := unifSpec + hs) (logImpl sim base)
+  refine simulateQ_run_preserves_inv_of_query (m := OracleComp (unifSpec + hs)) (logImpl sim base)
     (fun s ↦ s.1 = replay iv s.2) (fun t s hinv w hw ↦ ?_) D _ rfl z hz
   have hkeep (h : ∀ u ∈ support ((base t).run s.1), u.2 = s.1)
       (hw : w ∈ support ((fun z ↦ (z.1, (z.2, s.2))) <$> (base t).run s.1)) :
@@ -188,7 +192,7 @@ theorem logImpl_reachable (Good : SimState Dg E C → hs.QueryCache → Prop)
     (hz : z ∈ support ((simulateQ (foldRO (logImpl sim base)) D).run
       (((SimState.init iv : SimState Dg E C), []), ∅))) :
     z.2.1.1 = replay iv z.2.1.2 ∧ Good z.2.1.1 z.2.2 := by
-  refine simulateQ_run_preserves_inv_of_query (spec' := unifSpec) (foldRO (logImpl sim base))
+  refine simulateQ_run_preserves_inv_of_query (m := ProbComp) (foldRO (logImpl sim base))
     (fun s ↦ s.1.1 = replay iv s.1.2 ∧ Good s.1.1 s.2) (fun t s hinv w hw ↦ ?_) D _ ⟨rfl, hinit⟩
     z hz
   rw [foldRO_run] at hw

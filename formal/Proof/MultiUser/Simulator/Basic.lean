@@ -137,7 +137,8 @@ def simHash (G : Graph κ R ι D Rng) (x : D) : StateT (State D Rng) (Prog D Rng
 
 /-- The simulator: hash calls go through `simHash`, everything else is passed on. -/
 def handler (G : Graph κ R ι D Rng) :
-    QueryImpl (World D Rng + Access κ R) (StateT (State D Rng) (Prog D Rng κ R))
+    QueryImpl (World D Rng + Access κ R) (StateT (State D Rng) (Prog D Rng κ R)) where
+  toFun
   | .inl (.inl n) => StateT.lift (sample n)
   | .inl (.inr x) => simHash G x
   | .inr (.inl c) => StateT.lift (reveal c)

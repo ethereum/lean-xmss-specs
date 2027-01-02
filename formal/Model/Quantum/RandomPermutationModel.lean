@@ -118,7 +118,8 @@ noncomputable def runClassical {B : QReg} {α : Type}
     (algorithm : OracleComp RandomPermutationOracles α) :
     QComp QuantumRandomPermutationOracles B B α :=
   simulateQ
-    (QComp.coinImpl QuantumRandomPermutationOracles B + (fun q ↦ callClassical (B := B) q))
+    (QComp.coinImpl QuantumRandomPermutationOracles B +
+      (⟨fun q ↦ callClassical (B := B) q⟩ : QueryImpl (permutationOracleSpec KeccakState) _))
     algorithm
 
 /-- Answer both the superposition permutation oracle, a round of `width` slots at a time, and the

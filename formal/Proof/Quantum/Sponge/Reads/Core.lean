@@ -390,7 +390,6 @@ theorem sum_ite_one_kronecker_single {M D : Type*} [Fintype M] [DecidableEq M] [
     by_cases hg : g d <;> simp [kroneckerMap_apply, Matrix.single_apply, hg]
   · simp only [kroneckerMap_apply, Matrix.single_apply]
     simp [hd]
-    exact Or.inl fun x _ h₁ h₂ ↦ hd (h₁.symm.trans h₂)
 
 /-- The probability of an event observed jointly with the measured private register: at each
 leaf, the weight of the joint post-state on the diagonal projector onto the event. -/

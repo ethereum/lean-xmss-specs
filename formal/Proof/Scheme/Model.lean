@@ -403,7 +403,7 @@ noncomputable def honestKeygen (parameter : PublicParameter) (secret : LeafIndex
 
 /-- Answer a hash query from a recorded query cache, and by 0 for an unrecorded input. -/
 def replayHash (cache : QueryCache HashSpec) : QueryImpl HashSpec Id :=
-  fun input => (cache input).getD 0
+  ⟨fun input => (cache input).getD 0⟩
 
 /-- Compute the stored chain values and nodes by replaying the key-generation query log. -/
 noncomputable def precomputedSecretKey (parameter : PublicParameter) (root : Digest)

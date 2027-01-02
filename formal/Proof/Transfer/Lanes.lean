@@ -813,7 +813,8 @@ open Model
 open leanXMSS.Lanes leanXMSS.Keccak
 
 /-- A game of the model with its permutation queries read on bytes. -/
-def relabel : QueryImpl KSpecH (OracleComp KSpecB)
+def relabel : QueryImpl KSpecH (OracleComp KSpecB) where
+  toFun
   | .inl n => liftM (KSpecB.query (.inl n))
   | .inr (.inl m) => XofAnswer.ofList m <$> liftM (KSpecB.query (.inr (.inl m)))
   | .inr (.inr q) => KState.ofRpm <$> liftM (KSpecB.query (.inr (.inr (mapQ stateEquiv q))))

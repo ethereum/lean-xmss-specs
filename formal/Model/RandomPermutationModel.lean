@@ -70,7 +70,8 @@ noncomputable def uniformAvoiding (excludedPoints : List S) : ProbComp S :=
 is drawn uniformly outside the current range, a fresh `π⁻¹ y` uniformly outside the current domain,
 and the edge is recorded. -/
 noncomputable def lazyRandomPermutation :
-    QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp)
+    QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp) where
+  toFun
   | .forward x => StateT.mk fun E =>
       match forwardLookup E x with
       | some y => pure (y, E)
@@ -96,7 +97,8 @@ def queryPermutation (x : KeccakState) : OracleComp RandomPermutationOracles Kec
 
 /-- The oracles of the model answered: the coins as they are, `π` and `π⁻¹` lazily sampled. -/
 noncomputable def lazyRandomPermutationOracles :
-    QueryImpl RandomPermutationOracles (StateT (PermutationEdges KeccakState) ProbComp)
+    QueryImpl RandomPermutationOracles (StateT (PermutationEdges KeccakState) ProbComp) where
+  toFun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr q => lazyRandomPermutation q
 
@@ -113,7 +115,8 @@ with it; `Statements/RandomPermutationModel.lean` proves that this gives the sam
 distribution as `runWithRandomPermutation`. -/
 
 /-- The model's oracles answered by a fixed permutation: coins as they are, `π` and `π⁻¹` its values. -/
-def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp
+def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp where
+  toFun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.forward x) => pure (σ x)
   | .inr (.inverse y) => pure (σ.symm y)

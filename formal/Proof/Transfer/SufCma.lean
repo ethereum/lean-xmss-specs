@@ -63,7 +63,7 @@ noncomputable def forgeryGame
       (QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (SigningRequest →ₒ SigningResponse))
           (OracleComp RandomPermutationOracles)) +
-      QueryImpl.withLogging (spec := SigningRequest →ₒ SigningResponse) (scheme.sign secretKey))
+      QueryImpl.withLogging (spec := SigningRequest →ₒ SigningResponse) ⟨scheme.sign secretKey⟩)
         (adversary pk)).run
   let verified ← scheme.verify pk forgery
   return scheme.winningCondition log forgery && verified

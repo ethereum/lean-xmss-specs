@@ -58,7 +58,8 @@ uniform coin, a call of `π` or `π⁻¹` by a basis round of the superposition 
 request by the signing port. -/
 noncomputable def classicalImpl (hw : 0 < width) :
     QueryImpl (Model.RandomPermutationOracles + Model.SigningOracle numUsers Index Message Signature)
-      (QComp (AdversaryOracles numUsers Index Message Signature) UnitRegister UnitRegister)
+      (QComp (AdversaryOracles numUsers Index Message Signature) UnitRegister UnitRegister) where
+  toFun
   | .inl (.inl n) => QComp.coinImpl _ _ n
   | .inl (.inr q) =>
       QComp.callBasis (spec := AdversaryOracles numUsers Index Message Signature) (.inl width)

@@ -30,7 +30,8 @@ variable {Seed PK SK Index M Sig : Type}
 of `π` or `π⁻¹` as it is, a signing request without its user. -/
 def toOneKey :
     QueryImpl (RandomPermutationOracles + SigningOracle 1 Index M Sig)
-      (OracleComp (RandomPermutationOracles + SingleUser.SigningOracle Index M Sig))
+      (OracleComp (RandomPermutationOracles + SingleUser.SigningOracle Index M Sig)) where
+  toFun
   | .inl t =>
       liftM ((RandomPermutationOracles + SingleUser.SigningOracle Index M Sig).query (.inl t))
   | .inr (_, index, message) =>
@@ -70,6 +71,7 @@ theorem run_countedOracles_one {α : Type} (secretKeys : Fin 1 → SK)
       rw [usersRun_query_bind_inr, map_bind]
       simp only [simulateQ_bind, simulateQ_spec_query, toOneKey]
       simp [SingleUser.countedOracles, ih, oneKeyEntry]
+      rfl
 
 /-! ## The two games -/
 

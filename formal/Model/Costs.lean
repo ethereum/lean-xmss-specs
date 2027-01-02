@@ -57,7 +57,8 @@ noncomputable def signingOracles
     (secretKey : SecretKey) :
     QueryImpl (RandomPermutationOracles + (Index × Message →ₒ Option Signature))
       (StateT (QueryLog (Index × Message →ₒ Option Signature))
-        (OracleComp RandomPermutationOracles))
+        (OracleComp RandomPermutationOracles)) where
+  toFun
   | .inl t => liftM (RandomPermutationOracles.query t)
   | .inr request => do
       let answer ← liftM (scheme.sign secretKey request.1 request.2)

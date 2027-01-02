@@ -30,7 +30,8 @@ namespace Tests.Spec
 open leanXMSS leanXMSS.Spec leanXMSS.Model OracleComp OracleSpec
 
 /-- The model's oracles answered by Keccak-f[1600] (no coin and no inverse call is made). -/
-def keccakF : QueryImpl RandomPermutationOracles Id
+def keccakF : QueryImpl RandomPermutationOracles Id where
+  toFun
   | .inl n => (0 : Fin (n + 1))
   | .inr (.forward x) => Keccak.keccakF1600 x
   | .inr (.inverse y) => y

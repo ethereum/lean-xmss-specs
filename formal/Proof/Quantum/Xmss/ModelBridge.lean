@@ -31,7 +31,8 @@ open scoped Model.Quantum
 section HonestCalls
 
 private def fixedProbImpl (σ : Equiv.Perm KeccakState) :
-    QueryImpl RandomPermutationOracles ProbComp
+    QueryImpl RandomPermutationOracles ProbComp where
+  toFun
   | .inl n => liftM (OracleSpec.query (spec := unifSpec) n)
   | .inr (.forward x) => pure (σ x)
   | .inr (.inverse y) => pure (σ.symm y)
@@ -437,7 +438,12 @@ private theorem translate_record (b : Fin (H + 1)) (w : PermWorld n) :
         have step : T.queryStep (.sign m.1 (liftReq b m.2)) E e =
             ((SubInstrument.relabel e).frame Unit).bind fun _ ↦ SubInstrument.pure answer :=
           sign_step (unitaryOracle (rpmCAct w.1)) h.sign m.1 (liftReq b m.2) e
-        rw [Model.Quantum.runAdversary.go.eq_4, QuantumComp₂.map_eq_bind_pure,
+        change R.run₂ .instruments (((Model.Quantum.runClassical (B := A)
+          (withQueryCost permutationCallCost ((Spec.scheme b).sign (sk m.1) m.2.1 m.2.2))).bind
+            fun signed ↦ (QComp.act (SubInstrument.relabel e)).bind fun _ ↦
+              Model.Quantum.runAdversary.go (Spec.scheme b) sk (k ⟨signed.1⟩)
+                (log ++ [(m, signed.1)]) depth slots (signerCalls + signed.2)).map (pack b)) = _
+        rw [QuantumComp₂.map_eq_bind_pure,
           QuantumComp₂.bind_assoc, QuantumRuntime.run₂_bind, hs, SubInstrument.pure_bind,
           QuantumComp₂.bind_assoc, QuantumRuntime.run₂_act_bind]
         change _ = T.run₂ .instruments (QuantumComp₂.queryBind (.sign m.1 (liftReq b m.2)) E e fun r ↦

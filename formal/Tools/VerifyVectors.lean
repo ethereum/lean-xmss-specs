@@ -21,7 +21,8 @@ open leanXMSS leanXMSS.Spec leanXMSS.Model OracleComp OracleSpec
 namespace Tools.VerifyVectors
 
 /-- Strict forward-only Keccak-f[1600] interpreter: rejects coin or inverse permutation queries. -/
-private def keccakF : QueryImpl RandomPermutationOracles (Except String)
+private def keccakF : QueryImpl RandomPermutationOracles (Except String) where
+  toFun
   | .inl n => throw s!"unexpected coin query ({n}) during deterministic verification"
   | .inr (.forward x) => pure (Keccak.keccakF1600 x)
   | .inr (.inverse _) => throw "unexpected inverse permutation query during deterministic verification"

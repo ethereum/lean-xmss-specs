@@ -164,9 +164,11 @@ theorem run_signingOracles {α : Type} (sk : SecretKey)
   | query_bind t k ih =>
     rcases t with t | r
     · rw [phase_query_bind_inl, simulateQ_query_bind, StateT.run_bind, map_bind]
-      simp [signingOracles, ih]
+      simp [signingOracles]
+      exact bind_congr fun a ↦ ih a L
     · rw [phase_query_bind_inr, simulateQ_query_bind, StateT.run_bind, map_bind]
-      simp [signingOracles, ih]
+      simp [signingOracles]
+      exact bind_congr fun a ↦ (ih a _).trans (by simp)
 
 theorem signingCostGame_eq {Seed PK SK Index M Sig : Type} [DecidableEq Index]
     (S : SignatureScheme Seed PK SK Index M Sig)
